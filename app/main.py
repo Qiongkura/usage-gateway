@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from .alerts import QuotaAlerter
 from .api import stats as stats_api
 from .collectors.antigravity import AntigravityCollector
+from .collectors.agy_powertools import AgyPowertoolsCollector
 from .collectors.base import Collector
 from .collectors.mistral import MistralBillingCollector
 from .collectors.opencode import OpenCodeCollector
@@ -75,6 +76,14 @@ def build_collectors(cfg) -> list[Collector]:
         src = up.usage_source or {}
         if src.get("type") == "antigravity_sqlite":
             collectors.append(AntigravityCollector(src.get("data_dir") or None))
+        elif src.get("type") == "agy_powertools":
+            # Antigravity 本体数据 + 自带 language server 的额度接口。
+            collectors.append(
+                AgyPowertoolsCollector(
+                    src.get("data_dir") or None,
+                    hub_timeout=float(src.get("hub_timeout") or 5.0),
+                )
+            )
 
         bal = up.balance or {}
         if bal.get("type") == "mistral_billing":
